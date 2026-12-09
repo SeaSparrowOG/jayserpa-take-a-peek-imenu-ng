@@ -9,9 +9,12 @@ project(
         VERSION 1.4.0
         DESCRIPTION "An attempt to update keyholepeeker to NG."
         LANGUAGES CXX)
+set(KEYHOLE_COMMONLIB_ROOT "" CACHE PATH "CommonLibSSE-NG source checkout (optional, for Skyrim 1.7.x)")
 set(CMAKE_CXX_STANDARD 23)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
-set(CMAKE_INTERPROCEDURAL_OPTIMIZATION ON)
+if(NOT KEYHOLE_COMMONLIB_ROOT)
+    set(CMAKE_INTERPROCEDURAL_OPTIMIZATION ON)
+endif()
 
 include(GNUInstallDirs)
 
@@ -29,8 +32,7 @@ set(sources
         
 		src/PeekMenu.cpp
 		src/papyrus.cpp
-		src/main.cpp
-        ${CMAKE_CURRENT_BINARY_DIR}/version.rc)
+		src/main.cpp)
 
 source_group(
         TREE ${CMAKE_CURRENT_SOURCE_DIR}
@@ -38,6 +40,8 @@ source_group(
         ${headers}
         ${sources}
         )
+
+list(APPEND sources ${CMAKE_CURRENT_BINARY_DIR}/version.rc)
 
 #########################################################################################################################
 ### Build options
@@ -49,9 +53,20 @@ message("\tTests: ${BUILD_TESTS}")
 ########################################################################################################################
 ## Configure target DLL
 ########################################################################################################################
-find_package(CommonLibSSE CONFIG REQUIRED)
-find_package(ryml CONFIG REQUIRED)
-find_path(ARTICUNO_INCLUDE_DIRS "articuno/articuno.h")
+if(KEYHOLE_COMMONLIB_ROOT)
+    set(ENABLE_SKYRIM_SE ON CACHE BOOL "" FORCE)
+    set(ENABLE_SKYRIM_AE ON CACHE BOOL "" FORCE)
+    set(ENABLE_SKYRIM_VR OFF CACHE BOOL "" FORCE)
+    set(BUILD_TESTS OFF CACHE BOOL "" FORCE)
+    set(COMMONLIB_PREBUILT OFF CACHE BOOL "" FORCE)
+    set(COMMONLIB_ENABLE_IPO OFF CACHE BOOL "" FORCE)
+    add_subdirectory("${KEYHOLE_COMMONLIB_ROOT}" "${CMAKE_BINARY_DIR}/commonlib")
+    include("${KEYHOLE_COMMONLIB_ROOT}/cmake/CommonLibSSE.cmake")
+else()
+    find_package(CommonLibSSE CONFIG REQUIRED)
+    find_package(ryml CONFIG REQUIRED)
+    find_path(ARTICUNO_INCLUDE_DIRS "articuno/articuno.h")
+endif()
 
 add_commonlibsse_plugin(${PROJECT_NAME} SOURCES ${headers} ${sources})
 add_library("${PROJECT_NAME}::${PROJECT_NAME}" ALIAS "${PROJECT_NAME}")
@@ -60,16 +75,20 @@ target_include_directories(${PROJECT_NAME}
         PRIVATE
         $<BUILD_INTERFACE:${CMAKE_CURRENT_SOURCE_DIR}/src>
         $<BUILD_INTERFACE:${CMAKE_CURRENT_BINARY_DIR}/src>
-        $<INSTALL_INTERFACE:src>
-        ${ARTICUNO_INCLUDE_DIRS})
+        $<INSTALL_INTERFACE:src>)
+if(NOT KEYHOLE_COMMONLIB_ROOT)
+    target_include_directories(${PROJECT_NAME} PRIVATE ${ARTICUNO_INCLUDE_DIRS})
+endif()
 
 target_include_directories(${PROJECT_NAME}
         PUBLIC
         $<BUILD_INTERFACE:${CMAKE_CURRENT_SOURCE_DIR}/include>)
 
-target_link_libraries(${PROJECT_NAME}
-        PRIVATE
-        ryml::ryml)
+if(NOT KEYHOLE_COMMONLIB_ROOT)
+    target_link_libraries(${PROJECT_NAME}
+            PRIVATE
+            ryml::ryml)
+endif()
 
 target_precompile_headers(${PROJECT_NAME}
         PRIVATE
