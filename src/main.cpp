@@ -1,5 +1,5 @@
 #include "PeekMenu.h"
-#include "Papyrus.h"
+#include "papyrus.h"
 
 
 const SKSE::MessagingInterface* g_messaging = nullptr;
@@ -45,12 +45,12 @@ void InitializeLogging() {
 	spdlog::set_pattern("[%H:%M:%S.%e]: %v");
 }
 
-extern "C" DLLEXPORT bool SKSEAPI SKSEPlugin_Load(const SKSE::LoadInterface * a_skse) {
+SKSEPluginLoad(const SKSE::LoadInterface* a_skse) {
 
 	InitializeLogging();
 	SKSE::log::info("Plugin loading...");
 
-	SKSE::Init(a_skse);
+	SKSE::Init(a_skse, false);
 
 	const auto papyrus = SKSE::GetPapyrusInterface();
 	papyrus->Register(Papyrus::Bind);
